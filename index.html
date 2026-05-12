@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torsión en Ejes — Lab 5 Mecánica de Materiales</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #1565C0;
+            --primary-light: #1E88E5;
+            --accent: #FF8F00;
+            --bg: #F5F5F5;
+            --card: #FFFFFF;
+            --text: #212121;
+            --text2: #616161;
+            --border: #E0E0E0;
+            --success: #2E7D32;
+            --danger: #C62828;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            padding: 18px 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        header h1 { font-size: 1.4em; font-weight: 600; }
+        header p { font-size: 0.85em; opacity: 0.85; margin-top: 3px; }
+
+        .tabs {
+            display: flex;
+            background: white;
+            border-bottom: 2px solid var(--border);
+            overflow-x: auto;
+        }
+        .tab-btn {
+            padding: 12px 24px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 500;
+            color: var(--text2);
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .tab-btn:hover { color: var(--primary); background: #F0F6FF; }
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+        .tab-content { display: none; padding: 20px; max-width: 1200px; margin: 0 auto; }
+        .tab-content.active { display: block; }
+
+        .card {
+            background: var(--card);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            border: 1px solid var(--border);
+        }
+        .card h3 {
+            font-size: 1em;
+            color: var(--primary);
+            margin-bottom: 14px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .form-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .form-row label {
+            min-width: 140px;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+        input[type="number"], input[type="text"], select {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9em;
+            width: 160px;
+            transition: border 0.2s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(21,101,192,0.15);
+        }
+        .hint { font-size: 0.78em; color: var(--text2); margin-left: 4px; }
+
+        .radio-group { display: flex; gap: 16px; }
+        .radio-group label { min-width: auto; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-primary:hover { background: var(--primary-light); transform: translateY(-1px); }
+        .btn-secondary {
+            background: var(--accent);
+            color: white;
+        }
+        .btn-secondary:hover { opacity: 0.9; }
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            padding: 6px 14px;
+            font-size: 0.82em;
+        }
+        .btn-small {
+            padding: 6px 14px;
+            font-size: 0.82em;
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        @media (max-width: 800px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88em;
+        }
+        table.data-table th, table.data-table td {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+        table.data-table th {
+            background: #E3F2FD;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        table.data-table tr:hover { background: #FAFAFA; }
+        table.data-table .delete-btn {
+            color: var(--danger);
+            cursor: pointer;
+            font-weight: bold;
+            border: none;
+            background: none;
+            font-size: 1.1em;
+        }
+
+        .results-text {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.88em;
+            background: #FAFAFA;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            white-space: pre-wrap;
+            line-height: 1.6;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-height: 400px;
+        }
+        .chart-container canvas { width: 100% !important; }
+
+        .actions-bar {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        .comp-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+        .comp-table th, .comp-table td {
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+        .comp-table th { background: #E3F2FD; color: var(--primary); font-weight: 600; }
+        .comp-table .label-col { text-align: left; font-weight: 500; background: #FAFAFA; }
+        .highlight-row { background: #FFF8E1 !important; font-weight: 600; }
+
+        .controls-row {
+            display: flex; gap: 12px; align-items: center;
+            flex-wrap: wrap; margin-bottom: 16px;
+        }
+        .controls-row label { font-size: 0.9em; font-weight: 500; }
+        .controls-row input, .controls-row select { width: 120px; }
+
+        footer {
+            text-align: center;
+            padding: 16px;
+            font-size: 0.8em;
+            color: var(--text2);
+            border-top: 1px solid var(--border);
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Torsion en Ejes — Laboratorio 5</h1>
+    <p>Mecanica de Materiales 2026-1 | Universidad del Quindio | Prof. Karen Tatiana Jimenez Ceron</p>
+</header>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('entrada')">Datos de Entrada</button>
+    <button class="tab-btn" onclick="switchTab('resultados')">Resultados</button>
+    <button class="tab-btn" onclick="switchTab('comparacion')">Comparacion Secciones</button>
+    <button class="tab-btn" onclick="switchTab('sensibilidad')">Sensibilidad</button>
+</div>
+
+<!-- ═══ TAB 1: ENTRADA ═══ -->
+<div id="tab-entrada" class="tab-content active">
+    <div class="grid-2">
+        <div class="card">
+            <h3>Parametros del eje</h3>
+            <div class="form-row">
+                <label>Longitud L (m):</label>
+                <input type="number" id="inp-L" step="0.01" value="">
+            </div>
+            <div class="form-row">
+                <label>Material:</label>
+                <select id="inp-material">
+                    <option value="80e9">Acero (G=80 GPa)</option>
+                    <option value="26e9">Aluminio (G=26 GPa)</option>
+                    <option value="45e9">Cobre (G=45 GPa)</option>
+                    <option value="38e9">Bronce (G=38 GPa)</option>
+                    <option value="41e9">Titanio (G=41 GPa)</option>
+                    <option value="40e9">Hierro fundido (G=40 GPa)</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <label>Tipo de seccion:</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="seccion" value="cuadrada" checked> Cuadrada</label>
+                    <label><input type="radio" name="seccion" value="circular"> Circular</label>
+                </div>
+            </div>
+            <div class="form-row">
+                <label>Dimension (mm):</label>
+                <input type="number" id="inp-dim" step="0.1" value="">
+                <span class="hint">(lado si cuadrada, radio si circular)</span>
+            </div>
+            <div class="form-row">
+                <label>Apoyos:</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="apoyo" value="bi" checked> Biempotrado</label>
+                    <label><input type="radio" name="apoyo" value="uno"> Un extremo</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Cargas torsionales</h3>
+            <div class="form-row">
+                <label style="min-width:auto">Posicion (m):</label>
+                <input type="number" id="inp-pos" step="0.01" style="width:100px">
+                <label style="min-width:auto">Torque (N*m):</label>
+                <input type="number" id="inp-torque" step="1" style="width:100px">
+                <button class="btn-primary btn-small" onclick="agregarCarga()">Agregar</button>
+            </div>
+            <table class="data-table" id="tabla-cargas">
+                <thead><tr><th>#</th><th>Posicion (m)</th><th>Torque (N*m)</th><th></th></tr></thead>
+                <tbody></tbody>
+            </table>
+            <div style="margin-top:8px;">
+                <button class="btn-danger btn-small" onclick="limpiarCargas()">Limpiar todas</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="actions-bar">
+        <button class="btn-secondary" onclick="cargarCasoBase()">Cargar caso base</button>
+        <button class="btn-primary" onclick="calcular()" style="padding:12px 36px; font-size:1em;">CALCULAR</button>
+    </div>
+</div>
+
+<!-- ═══ TAB 2: RESULTADOS ═══ -->
+<div id="tab-resultados" class="tab-content">
+    <div class="grid-2">
+        <div class="card">
+            <h3>Diagrama de Torque Interno</h3>
+            <div class="chart-container"><canvas id="chart-torque"></canvas></div>
+        </div>
+        <div class="card">
+            <h3>Angulo de Giro</h3>
+            <div class="chart-container"><canvas id="chart-phi"></canvas></div>
+        </div>
+    </div>
+    <div class="card">
+        <h3>Resultados Numericos</h3>
+        <div class="results-text" id="resultados-texto">Primero calcule un caso en la pestana de entrada.</div>
+    </div>
+</div>
+
+<!-- ═══ TAB 3: COMPARACIÓN ═══ -->
+<div id="tab-comparacion" class="tab-content">
+    <div class="card">
+        <h3>Comparacion: Seccion Cuadrada vs Circular (igual area)</h3>
+        <div class="controls-row">
+            <label>Torque (N*m):</label>
+            <input type="number" id="inp-T-comp" value="500" step="10">
+            <button class="btn-primary" onclick="ejecutarComparacion()">Comparar</button>
+        </div>
+        <div class="grid-2">
+            <div>
+                <div class="chart-container"><canvas id="chart-comp"></canvas></div>
+            </div>
+            <div>
+                <table class="comp-table" id="tabla-comp">
+                    <thead><tr><th>Propiedad</th><th>Cuadrada</th><th>Circular</th></tr></thead>
+                    <tbody>
+                        <tr><td class="label-col">Calcule primero...</td><td>—</td><td>—</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ TAB 4: SENSIBILIDAD ═══ -->
+<div id="tab-sensibilidad" class="tab-content">
+    <div class="card">
+        <h3>Analisis de Sensibilidad</h3>
+        <div class="controls-row">
+            <label>Variacion (%):</label>
+            <input type="number" id="inp-var-pct" value="20" step="5" style="width:80px">
+            <label>Objetivo:</label>
+            <select id="inp-objetivo">
+                <option value="phi_max">Angulo de giro max</option>
+                <option value="tau_max">Esfuerzo cortante max</option>
+            </select>
+            <button class="btn-primary" onclick="ejecutarTornado()">Tornado</button>
+            <button class="btn-secondary" onclick="ejecutarSpider()">Spider Plot</button>
+        </div>
+        <div class="chart-container" style="max-height:500px;">
+            <canvas id="chart-sensibilidad"></canvas>
+        </div>
+    </div>
+</div>
+
+<footer>
+    Mecanica de Materiales 2026-1 — Universidad del Quindio
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════════════
+function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CARGAS
+// ═══════════════════════════════════════════════════════════════
+let cargas = [];
+
+function renderCargas() {
+    const tbody = document.querySelector('#tabla-cargas tbody');
+    tbody.innerHTML = '';
+    cargas.forEach((c, i) => {
+        tbody.innerHTML += `<tr>
+            <td>${i+1}</td><td>${c.pos}</td><td>${c.torque}</td>
+            <td><button class="delete-btn" onclick="eliminarCarga(${i})">X</button></td>
+        </tr>`;
+    });
+}
+
+function agregarCarga() {
+    const pos = parseFloat(document.getElementById('inp-pos').value);
+    const torque = parseFloat(document.getElementById('inp-torque').value);
+    if (isNaN(pos) || isNaN(torque)) { alert('Ingrese valores numericos validos.'); return; }
+    cargas.push({ pos, torque });
+    cargas.sort((a, b) => a.pos - b.pos);
+    renderCargas();
+    document.getElementById('inp-pos').value = '';
+    document.getElementById('inp-torque').value = '';
+}
+
+function eliminarCarga(i) { cargas.splice(i, 1); renderCargas(); }
+function limpiarCargas() { cargas = []; renderCargas(); }
+
+function cargarCasoBase() {
+    document.getElementById('inp-L').value = 1.5;
+    document.getElementById('inp-material').value = '80e9';
+    document.querySelector('input[name="seccion"][value="cuadrada"]').checked = true;
+    document.getElementById('inp-dim').value = 50;
+    document.querySelector('input[name="apoyo"][value="bi"]').checked = true;
+    cargas = [{ pos: 0.5, torque: 500 }, { pos: 1.0, torque: -300 }];
+    renderCargas();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MOTOR DE CÁLCULO
+// ═══════════════════════════════════════════════════════════════
+function J_circular(r) { return Math.PI * Math.pow(r, 4) / 2; }
+function K_cuadrada(b) { return 0.1406 * Math.pow(b, 4); }
+function tauMaxCircular(T, r) { return Math.abs(T) * r / J_circular(r); }
+function tauMaxCuadrada(T, b) { return Math.abs(T) / (0.208 * Math.pow(b, 3)); }
+
+function resolverTorsion(L, cargasArr, G, seccionTipo, dimension, biempotrado) {
+    const sorted = [...cargasArr].sort((a, b) => a.pos - b.pos);
+    const K = seccionTipo === 'circular' ? J_circular(dimension) : K_cuadrada(dimension);
+
+    let R_A;
+    if (biempotrado) {
+        const sumTdist = sorted.reduce((s, c) => s + c.torque * (L - c.pos), 0);
+        R_A = -sumTdist / L;
+    } else {
+        R_A = -sorted.reduce((s, c) => s + c.torque, 0);
+    }
+    const R_B = biempotrado ? -(R_A + sorted.reduce((s, c) => s + c.torque, 0)) : 0;
+
+    const N = 500;
+    const dx = L / (N - 1);
+    const x_arr = [], T_arr = [], phi_arr = [0];
+
+    for (let i = 0; i < N; i++) {
+        const x = i * dx;
+        x_arr.push(x);
+        let T_int = R_A;
+        for (const c of sorted) {
+            if (c.pos <= x - 1e-10) T_int += c.torque;
+        }
+        T_arr.push(T_int);
+        if (i > 0) phi_arr.push(phi_arr[i-1] + T_arr[i-1] * dx / (G * K));
+    }
+
+    // Ángulos en puntos de carga
+    const angulos = {};
+    for (const c of sorted) {
+        let bestIdx = 0, bestDist = Infinity;
+        for (let i = 0; i < N; i++) {
+            const d = Math.abs(x_arr[i] - c.pos);
+            if (d < bestDist) { bestDist = d; bestIdx = i; }
+        }
+        angulos[c.pos] = phi_arr[bestIdx];
+    }
+
+    // Esfuerzos por tramo
+    const puntos = [0, ...sorted.map(c => c.pos), L];
+    const uniquePuntos = [...new Set(puntos)].sort((a, b) => a - b);
+    const esfuerzos = [];
+    for (let i = 0; i < uniquePuntos.length - 1; i++) {
+        const xm = (uniquePuntos[i] + uniquePuntos[i+1]) / 2;
+        let bestIdx = 0, bestDist = Infinity;
+        for (let j = 0; j < N; j++) {
+            const d = Math.abs(x_arr[j] - xm);
+            if (d < bestDist) { bestDist = d; bestIdx = j; }
+        }
+        const Tabs = Math.abs(T_arr[bestIdx]);
+        const tau = seccionTipo === 'circular'
+            ? tauMaxCircular(Tabs, dimension)
+            : tauMaxCuadrada(Tabs, dimension);
+        esfuerzos.push({
+            nombre: `Tramo ${i+1} (${uniquePuntos[i].toFixed(3)}m - ${uniquePuntos[i+1].toFixed(3)}m)`,
+            T: Tabs, tau_max: tau
+        });
+    }
+
+    return { R_A, R_B, x_arr, T_arr, phi_arr, angulos, esfuerzos, K, G, L, dimension, seccionTipo };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CALCULAR Y MOSTRAR
+// ═══════════════════════════════════════════════════════════════
+let chartTorque = null, chartPhi = null, chartComp = null, chartSens = null;
+let ultimoResultado = null, ultimosParams = null;
+
+function getParams() {
+    const L = parseFloat(document.getElementById('inp-L').value);
+    const G = parseFloat(document.getElementById('inp-material').value);
+    const seccionTipo = document.querySelector('input[name="seccion"]:checked').value;
+    const dimMM = parseFloat(document.getElementById('inp-dim').value);
+    const dimension = dimMM / 1000;
+    const biempotrado = document.querySelector('input[name="apoyo"]:checked').value === 'bi';
+    if (isNaN(L) || L <= 0) throw 'Longitud invalida';
+    if (isNaN(dimMM) || dimMM <= 0) throw 'Dimension invalida';
+    if (cargas.length === 0) throw 'Agregue al menos una carga';
+    return { L, G, seccionTipo, dimension, biempotrado, cargas: [...cargas] };
+}
+
+function calcular() {
+    let params;
+    try { params = getParams(); } catch (e) { alert(e); return; }
+
+    ultimosParams = params;
+    const res = resolverTorsion(params.L, params.cargas, params.G,
+        params.seccionTipo, params.dimension, params.biempotrado);
+    ultimoResultado = res;
+
+    // Gráfico torque
+    const torqueData = res.x_arr.map((x, i) => ({ x, y: res.T_arr[i] }));
+    if (chartTorque) chartTorque.destroy();
+    chartTorque = new Chart(document.getElementById('chart-torque'), {
+        type: 'line',
+        data: {
+            datasets: [{
+                label: 'Torque interno T (N*m)',
+                data: torqueData,
+                borderColor: '#1565C0',
+                backgroundColor: 'rgba(21,101,192,0.15)',
+                fill: true, pointRadius: 0, borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                x: { type: 'linear', title: { display: true, text: 'Posicion x (m)' } },
+                y: { title: { display: true, text: 'T (N*m)' } }
+            },
+            plugins: { title: { display: true, text: 'Diagrama de Torque Interno', font: { size: 14, weight: 'bold' } } }
+        }
+    });
+
+    // Gráfico ángulo
+    const phiData = res.x_arr.map((x, i) => ({ x, y: res.phi_arr[i] * 180 / Math.PI }));
+    if (chartPhi) chartPhi.destroy();
+    chartPhi = new Chart(document.getElementById('chart-phi'), {
+        type: 'line',
+        data: {
+            datasets: [{
+                label: 'Angulo de giro (grados)',
+                data: phiData,
+                borderColor: '#C62828',
+                backgroundColor: 'rgba(198,40,40,0.12)',
+                fill: true, pointRadius: 0, borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                x: { type: 'linear', title: { display: true, text: 'Posicion x (m)' } },
+                y: { title: { display: true, text: 'phi (grados)' } }
+            },
+            plugins: { title: { display: true, text: 'Distribucion del Angulo de Giro', font: { size: 14, weight: 'bold' } } }
+        }
+    });
+
+    // Texto de resultados
+    const mat = document.getElementById('inp-material').selectedOptions[0].text;
+    let txt = `=== RESULTADOS ===\n\n`;
+    txt += `Material: ${mat}\n`;
+    txt += `G = ${(params.G / 1e9).toFixed(1)} GPa\n`;
+    txt += `L = ${params.L.toFixed(3)} m\n`;
+    txt += `Seccion: ${params.seccionTipo} (${(params.dimension*1000).toFixed(1)} mm)\n\n`;
+    txt += `-- Reacciones --\n`;
+    txt += `R_A = ${res.R_A.toFixed(2)} N*m\n`;
+    if (params.biempotrado) txt += `R_B = ${res.R_B.toFixed(2)} N*m\n`;
+    txt += `\n-- Angulos de giro --\n`;
+    for (const [x, phi] of Object.entries(res.angulos)) {
+        txt += `  x = ${parseFloat(x).toFixed(3)} m  ->  phi = ${phi.toFixed(6)} rad (${(phi*180/Math.PI).toFixed(4)} grados)\n`;
+    }
+    txt += `\n-- Esfuerzos cortantes --\n`;
+    for (const e of res.esfuerzos) {
+        txt += `  ${e.nombre}\n`;
+        txt += `    |T| = ${e.T.toFixed(2)} N*m\n`;
+        txt += `    tau_max = ${(e.tau_max / 1e6).toFixed(4)} MPa\n`;
+    }
+    document.getElementById('resultados-texto').textContent = txt;
+
+    switchTab('resultados');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-btn')[1].classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// COMPARACIÓN DE SECCIONES
+// ═══════════════════════════════════════════════════════════════
+function ejecutarComparacion() {
+    if (!ultimosParams) { alert('Primero calcule un caso en la pestana de entrada.'); return; }
+    const T = parseFloat(document.getElementById('inp-T-comp').value);
+    if (isNaN(T)) { alert('Ingrese un torque valido.'); return; }
+
+    const p = ultimosParams;
+    const area = p.seccionTipo === 'cuadrada' ? p.dimension ** 2 : Math.PI * p.dimension ** 2;
+    const b = Math.sqrt(area);
+    const r = Math.sqrt(area / Math.PI);
+    const Kc = K_cuadrada(b);
+    const Jc = J_circular(r);
+    const rigCuad = p.G * Kc;
+    const rigCirc = p.G * Jc;
+    const tauCuad = tauMaxCuadrada(T, b);
+    const tauCirc = tauMaxCircular(T, r);
+    const phiCuad = T * p.L / (p.G * Kc);
+    const phiCirc = T * p.L / (p.G * Jc);
+
+    // Gráfico
+    const labels = ['Rigidez torsional', 'tau max', 'Angulo giro'];
+    const vCuad = [rigCuad, tauCuad/1e6, phiCuad*180/Math.PI];
+    const vCirc = [rigCirc, tauCirc/1e6, phiCirc*180/Math.PI];
+    const normCuad = [], normCirc = [];
+    for (let i = 0; i < 3; i++) {
+        const mx = Math.max(Math.abs(vCuad[i]), Math.abs(vCirc[i]));
+        normCuad.push(mx > 0 ? Math.abs(vCuad[i]) / mx * 100 : 0);
+        normCirc.push(mx > 0 ? Math.abs(vCirc[i]) / mx * 100 : 0);
+    }
+
+    if (chartComp) chartComp.destroy();
+    chartComp = new Chart(document.getElementById('chart-comp'), {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [
+                { label: 'Cuadrada', data: normCuad, backgroundColor: 'rgba(33,150,243,0.75)' },
+                { label: 'Circular', data: normCirc, backgroundColor: 'rgba(255,152,0,0.75)' }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { title: { display: true, text: '% relativo al maximo' }, max: 120 } },
+            plugins: { title: { display: true, text: 'Comparacion normalizada', font: { size: 14, weight: 'bold' } } }
+        }
+    });
+
+    // Tabla
+    const relRig = rigCirc / rigCuad;
+    document.querySelector('#tabla-comp tbody').innerHTML = `
+        <tr><td class="label-col">Dimension</td><td>b = ${(b*1000).toFixed(2)} mm</td><td>r = ${(r*1000).toFixed(2)} mm</td></tr>
+        <tr><td class="label-col">K / J (m4)</td><td>${Kc.toExponential(4)}</td><td>${Jc.toExponential(4)}</td></tr>
+        <tr><td class="label-col">Rigidez (N*m2)</td><td>${rigCuad.toExponential(4)}</td><td>${rigCirc.toExponential(4)}</td></tr>
+        <tr><td class="label-col">tau max (MPa)</td><td>${(tauCuad/1e6).toFixed(2)}</td><td>${(tauCirc/1e6).toFixed(2)}</td></tr>
+        <tr><td class="label-col">phi (grados)</td><td>${(phiCuad*180/Math.PI).toFixed(4)}</td><td>${(phiCirc*180/Math.PI).toFixed(4)}</td></tr>
+        <tr class="highlight-row"><td class="label-col">Relacion rigidez</td><td colspan="2">Circular/Cuadrada = ${relRig.toFixed(3)}</td></tr>
+    `;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SENSIBILIDAD
+// ═══════════════════════════════════════════════════════════════
+function valorObjetivo(params, objetivo) {
+    const res = resolverTorsion(params.L, params.cargas, params.G,
+        params.seccionTipo, params.dimension, params.biempotrado);
+    if (objetivo === 'phi_max') return Math.max(...res.phi_arr.map(Math.abs));
+    return Math.max(...res.esfuerzos.map(e => e.tau_max));
+}
+
+function ejecutarTornado() {
+    if (!ultimosParams) { alert('Primero calcule un caso.'); return; }
+    const varPct = parseFloat(document.getElementById('inp-var-pct').value);
+    const objetivo = document.getElementById('inp-objetivo').value;
+    const p = ultimosParams;
+    const factorLow = 1 - varPct / 100, factorHigh = 1 + varPct / 100;
+    const valBase = valorObjetivo(p, objetivo);
+
+    const variables = [
+        { nombre: 'Longitud L', key: 'L' },
+        { nombre: 'Dimension seccion', key: 'dimension' },
+        { nombre: 'Modulo G', key: 'G' },
+        { nombre: 'Magnitud torques', key: 'magnitud' },
+        { nombre: 'Posicion cargas', key: 'posicion' }
+    ];
+
+    const datos = [];
+    for (const v of variables) {
+        let pLow = { ...p, cargas: [...p.cargas] };
+        let pHigh = { ...p, cargas: [...p.cargas] };
+        if (v.key === 'magnitud') {
+            pLow.cargas = p.cargas.map(c => ({ pos: c.pos, torque: c.torque * factorLow }));
+            pHigh.cargas = p.cargas.map(c => ({ pos: c.pos, torque: c.torque * factorHigh }));
+        } else if (v.key === 'posicion') {
+            pLow.cargas = p.cargas.map(c => ({ pos: Math.max(0.01, Math.min(c.pos * factorLow, p.L - 0.01)), torque: c.torque }));
+            pHigh.cargas = p.cargas.map(c => ({ pos: Math.max(0.01, Math.min(c.pos * factorHigh, p.L - 0.01)), torque: c.torque }));
+        } else {
+            pLow[v.key] = p[v.key] * factorLow;
+            pHigh[v.key] = p[v.key] * factorHigh;
+        }
+        const vLow = valorObjetivo(pLow, objetivo);
+        const vHigh = valorObjetivo(pHigh, objetivo);
+        datos.push({ nombre: v.nombre, low: vLow, high: vHigh, rango: Math.abs(vHigh - vLow) });
+    }
+
+    datos.sort((a, b) => a.rango - b.rango);
+
+    // Tornado horizontal bar chart
+    const labels = datos.map(d => d.nombre);
+    const lowDeltas = datos.map(d => d.low - valBase);
+    const highDeltas = datos.map(d => d.high - valBase);
+
+    if (chartSens) chartSens.destroy();
+    chartSens = new Chart(document.getElementById('chart-sensibilidad'), {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [
+                { label: `-${varPct}%`, data: lowDeltas, backgroundColor: 'rgba(66,165,245,0.8)' },
+                { label: `+${varPct}%`, data: highDeltas, backgroundColor: 'rgba(255,112,67,0.8)' }
+            ]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            scales: {
+                x: { title: { display: true, text: objetivo === 'phi_max' ? 'Delta angulo (rad)' : 'Delta esfuerzo (Pa)' } }
+            },
+            plugins: {
+                title: { display: true, text: `Diagrama Tornado — Variacion +/-${varPct}%`, font: { size: 14, weight: 'bold' } }
+            }
+        }
+    });
+}
+
+function ejecutarSpider() {
+    if (!ultimosParams) { alert('Primero calcule un caso.'); return; }
+    const varPct = parseFloat(document.getElementById('inp-var-pct').value);
+    const objetivo = document.getElementById('inp-objetivo').value;
+    const p = ultimosParams;
+    const valBase = valorObjetivo(p, objetivo);
+
+    const variables = [
+        { nombre: 'Longitud L', key: 'L' },
+        { nombre: 'Dimension seccion', key: 'dimension' },
+        { nombre: 'Modulo G', key: 'G' },
+        { nombre: 'Magnitud torques', key: 'magnitud' },
+        { nombre: 'Posicion cargas', key: 'posicion' }
+    ];
+
+    const pcts = [];
+    for (let pct = -varPct; pct <= varPct; pct += varPct / 4) pcts.push(pct);
+
+    const colores = ['#1565C0', '#FF8F00', '#2E7D32', '#C62828', '#7B1FA2'];
+    const datasets = [];
+
+    variables.forEach((v, vi) => {
+        const valores = [];
+        for (const pct of pcts) {
+            const factor = 1 + pct / 100;
+            let pm = { ...p, cargas: [...p.cargas] };
+            if (v.key === 'magnitud') {
+                pm.cargas = p.cargas.map(c => ({ pos: c.pos, torque: c.torque * factor }));
+            } else if (v.key === 'posicion') {
+                pm.cargas = p.cargas.map(c => ({ pos: Math.max(0.01, Math.min(c.pos * factor, p.L - 0.01)), torque: c.torque }));
+            } else {
+                pm[v.key] = p[v.key] * factor;
+            }
+            const val = valorObjetivo(pm, objetivo);
+            valores.push(valBase !== 0 ? (val - valBase) / valBase * 100 : 0);
+        }
+        datasets.push({
+            label: v.nombre, data: valores,
+            borderColor: colores[vi], backgroundColor: colores[vi] + '22',
+            borderWidth: 2, pointRadius: 4, tension: 0.2
+        });
+    });
+
+    if (chartSens) chartSens.destroy();
+    chartSens = new Chart(document.getElementById('chart-sensibilidad'), {
+        type: 'line',
+        data: { labels: pcts.map(p => p.toFixed(0) + '%'), datasets },
+        options: {
+            responsive: true,
+            scales: {
+                x: { title: { display: true, text: 'Variacion de la variable (%)' } },
+                y: { title: { display: true, text: 'Cambio en resultado (%)' } }
+            },
+            plugins: {
+                title: { display: true, text: 'Spider Plot — Sensibilidad', font: { size: 14, weight: 'bold' } }
+            }
+        }
+    });
+}
+</script>
+
+</body>
+</html>
